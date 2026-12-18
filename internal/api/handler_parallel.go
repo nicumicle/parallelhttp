@@ -2,6 +2,8 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
+	"log"
 	"net/http"
 	"time"
 
@@ -16,8 +18,10 @@ type (
 		Body           json.RawMessage   `json:"body"`
 		Headers        map[string]string `json:"headers"`
 		Parallel       int               `json:"parallel"`
+		Requests       int               `json:"requests"`
 		RequestTimeout int               `json:"request_timeout"`
 		MaxDuration    int               `json:"max_duration"`
+		Rate           int               `json:"rate"`
 	}
 
 	// Summary represents aggregate statistics
@@ -64,6 +68,12 @@ func HandlerParallel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A run can take longer than the server timeouts, which would drop the connection before the results are sent.
+	rc := http.NewResponseController(w)
+	if err := errors.Join(rc.SetReadDeadline(time.Time{}), rc.SetWriteDeadline(time.Time{})); err != nil {
+		log.Printf("Could not disable the connection timeouts: %s", err.Error())
+	}
+
 	p := parallelhttp.New(time.Duration(payload.RequestTimeout) * time.Millisecond)
 
 	result, err := p.Run(ctx, parallelhttp.Input{
@@ -71,8 +81,10 @@ func HandlerParallel(w http.ResponseWriter, r *http.Request) {
 		Endpoint: payload.Endpoint,
 		Body:     payload.Body,
 		Parallel: payload.Parallel,
+		Requests: payload.Requests,
 		Headers:  payload.Headers,
 		Duration: time.Duration(payload.MaxDuration) * time.Millisecond,
+		Rate:     payload.Rate,
 	})
 	if err != nil {
 		RespondError(w, Error{
@@ -88,6 +100,8 @@ func HandlerParallel(w http.ResponseWriter, r *http.Request) {
 	totalDuration := time.Duration(0)
 	summary := Summary{
 		TotalRequests: totalRequests,
+		SuccessCount:  result.Stats.SuccessCount,
+		ErrorCount:    result.Stats.ErrorCount,
 		AvgDuration:   "0s",
 		Latency: Latency{
 			P50: result.Stats.Latency.P50,
@@ -97,13 +111,6 @@ func HandlerParallel(w http.ResponseWriter, r *http.Request) {
 	}
 	responseResults := make([]Result, totalRequests)
 	for i, r := range result.Requests {
-		// Calculate stats
-		if r.Error == nil && r.Response != nil && r.Response.StatusCode < http.StatusBadRequest {
-			summary.SuccessCount++
-		} else {
-			summary.ErrorCount++
-		}
-
 		res := Result{
 			Error: r.ErrorMessage,
 		}

@@ -92,7 +92,7 @@
         <h2 class="h5 fw-semibold mb-3">⚙️ Settings</h2>
 
         <div class="row g-3">
-          <div class="col-12 col-sm-4">
+          <div class="col-12 col-sm-6">
             <label class="form-label">
               Request Timeout (ms)
               <i class="bi bi-info-circle ms-1 text-primary"
@@ -103,7 +103,7 @@
             <input id="request_timeout" type="number" value="10000" min="1" class="form-control" />
           </div>
 
-          <div class="col-12 col-sm-4">
+          <div class="col-12 col-sm-6">
             <label class="form-label">
               Max Run Duration (ms)
               <i class="bi bi-info-circle ms-1 text-primary"
@@ -115,14 +115,39 @@
           </div>
 
           <div class="col-12 col-sm-4">
+            <label class="form-label" for="requests">
+              Total Requests
+              <i class="bi bi-info-circle ms-1 text-primary"
+                data-bs-toggle="tooltip"
+                title="Example: 1000 total requests with 50 parallel calls keeps 50 requests running until all 1000 are sent.">
+              </i>
+            </label>
+            <input id="requests" type="number" min="1" placeholder="Same as parallel" class="form-control" aria-describedby="requests_help" />
+            <div id="requests_help" class="form-text">How many requests to send. Empty = same as parallel calls.</div>
+          </div>
+
+          <div class="col-12 col-sm-4">
             <label class="form-label">
               Parallel Calls
               <i class="bi bi-info-circle ms-1 text-primary"
                 data-bs-toggle="tooltip"
-                title="Number of requests executed at the same time.">
+                title="When this many requests are running, the next one waits until one of them finishes.">
               </i>
             </label>
-            <input id="parallel" type="number" value="5" min="1" class="form-control" />
+            <input id="parallel" type="number" value="5" min="1" class="form-control" aria-describedby="parallel_help" />
+            <div id="parallel_help" class="form-text">How many requests can run at the same time.</div>
+          </div>
+
+          <div class="col-12 col-sm-4">
+            <label class="form-label" for="rate">
+              Rate Limit (req/s)
+              <i class="bi bi-info-circle ms-1 text-primary"
+                data-bs-toggle="tooltip"
+                title="Use it to test a steady flow of traffic. Example: 100 total requests with a rate limit of 20 start over about 5 seconds.">
+              </i>
+            </label>
+            <input id="rate" type="number" value="0" min="0" class="form-control" aria-describedby="rate_help" />
+            <div id="rate_help" class="form-text">How many requests can start each second. 0 = no limit.</div>
           </div>
         </div>
       </div>

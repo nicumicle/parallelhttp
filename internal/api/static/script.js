@@ -19,6 +19,8 @@ function createDefaultFormState() {
         request_timeout: 10000,
         max_duration: 30000,
         parallel: 5,
+        requests: 0,
+        rate: 0,
     };
 }
 
@@ -64,6 +66,8 @@ function readFormFromDOM() {
         request_timeout: parseInt(document.getElementById('request_timeout').value, 10) || 0,
         max_duration: parseInt(document.getElementById('max_duration').value, 10) || 0,
         parallel: parseInt(document.getElementById('parallel').value, 10) || 1,
+        requests: parseInt(document.getElementById('requests').value, 10) || 0,
+        rate: parseInt(document.getElementById('rate').value, 10) || 0,
     };
 }
 
@@ -75,6 +79,8 @@ function writeFormToDOM(form) {
     document.getElementById('request_timeout').value = form.request_timeout;
     document.getElementById('max_duration').value = form.max_duration;
     document.getElementById('parallel').value = form.parallel;
+    document.getElementById('requests').value = form.requests || '';
+    document.getElementById('rate').value = form.rate;
 }
 
 // ==================== Tab Switching ====================
@@ -255,6 +261,8 @@ async function runCurrentTab() {
         parallel: tab.form.parallel || 1,
         request_timeout: tab.form.request_timeout || 0,
         max_duration: tab.form.max_duration || 0,
+        requests: tab.form.requests || 0,
+        rate: tab.form.rate || 0,
     };
 
     const bodyText = tab.form.body.trim();
@@ -308,7 +316,9 @@ function saveToHistory(tabName, payload, result) {
         result,
     });
     if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+    // Keep only the summary, the results of large runs do not fit in localStorage.
+    const entries = history.map(e => ({ ...e, result: { summary: e.result?.summary } }));
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(entries));
     renderHistory();
 }
 
@@ -373,6 +383,8 @@ function restoreFromHistory(id) {
         request_timeout: p.request_timeout || 10000,
         max_duration: p.max_duration || 30000,
         parallel: p.parallel || 5,
+        requests: p.requests || 0,
+        rate: p.rate || 0,
     };
     writeFormToDOM(tab.form);
 }

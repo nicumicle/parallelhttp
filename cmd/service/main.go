@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"log"
 	"net"
@@ -14,16 +15,18 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	port := flag.Int("port", 8080, "HTTP server port. Default 8080.")
+	flag.Parse()
+
+	if err := run(*port); err != nil {
 		log.Fatalf("Error running server: %s", err.Error())
 	}
 }
 
-func run() error {
+func run(port int) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	port := 8080
 	srv := &http.Server{
 		Addr:         fmt.Sprintf(":%d", port),
 		BaseContext:  func(l net.Listener) context.Context { return ctx },

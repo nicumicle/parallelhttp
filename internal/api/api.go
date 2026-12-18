@@ -1,9 +1,14 @@
 package api
 
 import (
+	"embed"
 	"encoding/json"
+	"io/fs"
 	"net/http"
 )
+
+//go:embed static
+var staticFiles embed.FS
 
 type Error struct {
 	Code       string `json:"error"`
@@ -21,13 +26,19 @@ var (
 	ErrorBadRequest = Error{
 		Code:       "bad.request",
 		Title:      "Bad request",
-		StatusCode: http.StatusMethodNotAllowed,
+		StatusCode: http.StatusBadRequest,
 	}
 )
 
 func NewAPI() http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/", http.FileServer(http.Dir("./static")))
+
+	staticFS, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		panic("failed to load embedded static files: " + err.Error())
+	}
+
+	mux.Handle("/", http.FileServer(http.FS(staticFS)))
 	mux.HandleFunc("/health", HandlerHealth)
 	mux.HandleFunc("/run", HandlerParallel)
 	mux.HandleFunc("/test", HandlerDemo)

@@ -21,6 +21,6 @@ func HandlerDemo(w http.ResponseWriter, r *http.Request) {
 		http.StatusInternalServerError,
 	}
 	w.Header().Set("Content-type", "application/json")
-	w.WriteHeader(statuses[rand.Intn(len(statuses)-1)])
+	w.WriteHeader(statuses[rand.Intn(len(statuses))])
 	_, _ = w.Write([]byte(`{"text": "hello"}`))
 }

@@ -15,7 +15,6 @@ RUN CGO_ENABLED=0 go build -o app cmd/service/main.go
 FROM gcr.io/distroless/static
 
 COPY --from=builder /app/app .
-COPY --from=builder /app/static ./static
 
 # Expose API port
 EXPOSE 8080
